@@ -1153,3 +1153,36 @@ or the Simulator (touch, the swipe, pinch), a phone on its side, audio
 playback, the explorer bar's Compare and View menus when arrived at from the
 story. **Known:** drei's dot labels log eight React "unmount a root" warnings
 once, when the page opens on the story; nothing breaks.
+
+## 28. A World Labs Atlas draft of the Bowl's canyon (December 3, 2026)
+
+**What was tried.** One `posedImages2Splats` draft (`refine: false`, 500 credits, $0.50) on the
+user's new Atlas account (10,000 dev credits; 1,000 credits = $1). Input: 24 Cycles renders of the
+Hollywood Bowl's canyon, 1280 x 720, 32 samples, from three rows of seats (42, 72, 102 m back)
+across the fan, each with its depth pass and camera. **The Wall, the band, the crowd, the haze and
+the tie-dyes were hidden**: Atlas saw only the shell, the seats, the terrain and the Poly Haven
+plants, none of it sourced evidence. Scripts, frames, the splat and a Spark viewer are in
+`.shots/atlas/` (ignored); the viewer is `.claude/launch.json` "atlas-viewer".
+
+**Findings.**
+- **Depth:** Cycles' Depth pass is planar depth along the view axis, which is what Atlas wants
+  (checked by ray cast at three pixels). Sky pixels go to NaN.
+- **Frame:** cameras sent as camera-to-world, RUB, in a Y-up world (Blender (x, y, z) to
+  (x, z, -y)). The splat came back in that frame, which is the explorer's scene frame: it sits in
+  place with no transform.
+- **Output:** 524,288 Gaussians, SPZ v2, 8.9 MB, after about four minutes (the docs say 30 s).
+- **Detail:** splats are large: median 22 cm within 15 m of the stage (31,000 of them for the
+  whole shell), 29 cm to 60 m, 50 cm to 150 m, 1.4 m beyond. From the seats with the input
+  cameras' lens (46 degrees) it reads close to the Cycles render; with the story's long lenses
+  (23 to 27 degrees) or near the stage it is visibly soft, and at the stage lip it smears.
+- **Phone:** about 5 frames per second at phone size in the hidden preview pane, which throttles,
+  so not a measurement. Not tried on a phone or the Simulator.
+
+**Decided (the user, December 3): option 3, the splat as a distant backdrop only.** The modeled
+shell and seats stay; a splat would carry only the hills beyond 60 m, where half-meter splats read
+fine from the seats. A cut to 60 to 400 m keeps 306,441 splats, **5.2 MB**: not much smaller,
+because most of the draft's splats are already in the hills. Not yet in the explorer; the size
+on a phone is the open question before it is.
+
+**Not tried.** A refined run ($5); closer or sharper input frames; the splat in the explorer with
+the Wall in front of it; a real phone.
