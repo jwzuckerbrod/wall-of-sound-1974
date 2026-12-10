@@ -13,14 +13,20 @@ from Cycles renders. Read `docs/handoff.md` first for where things stand.
   camera (`build_scene.py --shot pechner`, `blender/compare.py`). The story is
   set at the **Hollywood Bowl, July 21, 1974**.
 - **Record findings** in `docs/qa-findings.md` (numbered sections; last is
-  §28) and gear in `docs/surviving-gear.md`.
+  §29) and gear in `docs/surviving-gear.md`.
 - **Run `npm run check` and `npm run verify` before committing.** 641 drivers.
+
+## 3D / Render quality bar
+
+- Target is photorealism that matches the reference photos. Before showing any render, compare it side by side with the closest reference photo. Check palette (no lime grass, no overly clean surfaces), scale of figures, street/car coherence, and look for artifacts (sheen, scrambled tiles, floating parts). List the gaps you found rather than presenting a render as finished.
+- Don't present plain boxes or placeholder geometry as a deliverable.
 
 ## Running things
 
 - Browser app: `npm run dev` (port 5174; `.claude/launch.json` "wall-of-sound").
-- Phone review: `npm run phone [path]` opens real Safari on a simulated iPhone if
-  Xcode is installed; if not, `phone.html`, a dev-only device frame for sizes.
+- Phone review: `npm run phone [path]` opens `phone.html`, a dev-only device frame, in
+  Safari (right sizes, no touch). `npm run phone -- --sim [path]` opens real Safari on a
+  simulated iPhone instead, for touch; it needs Xcode.
   The story's stills via `npm run story:images`.
 - After config changes: `npm run export:scene` (writes `blender/scene.json`).
 - Blender: `/Applications/Blender.app/Contents/MacOS/Blender -b -P <script> -- <args>`
@@ -36,6 +42,9 @@ from Cycles renders. Read `docs/handoff.md` first for where things stand.
   cabinet's finish and build), `roadgear.ts` (every case and label), `bowl.ts`
   (the Hollywood Bowl), `scaffold.ts` (`tieDyePanels`, `vocalMics`). Change
   them, not the Python. The explorer opens at the Bowl; `?venue=indoors` opens indoors.
+- The far hills at the Bowl are a World Labs Atlas splat of our own Blender renders (qa-findings §28–29),
+  cut by `node scripts/cut-splat.mjs <atlas .spz>` to `public/splats/bowl-hills.spz`; drawn with Spark,
+  high and medium tiers only. Atlas costs credits: state the price before every job (draft 500, refined 5,000).
 - `blender/scale/vwbus.py` and `b737.py` script the bus and the airliner to
   `public/models/` (after `npm run export:scene`). They appear under the explorer's
   "Compare size" menu, or with `?compare` and `?compare=737` (`&at=behind` or `&at=front`).
@@ -68,6 +77,10 @@ from Cycles renders. Read `docs/handoff.md` first for where things stand.
   `.github/workflows/pages.yml` on every push to master: ask before pushing.
 - Renders go to `.shots/` (ignored). Reference photos are in `.shots/reference/`
   (ignored: other people's photos).
+
+## Deploys
+
+- Never say a deploy is 'live' until you have fetched the production URL, confirmed the new commit or changed content is present, and checked it at a phone viewport using the project's browser-based iPhone previewer (not the Xcode Simulator).
 
 ## Ignored local assets (not in git; needed for full renders)
 
