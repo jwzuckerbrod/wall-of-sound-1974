@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { CHANNELS, SOURCES, type ChannelId, type SourceId } from '../data/wall.config';
-import { SYSTEMS } from '../ui/Controls';
+import { SYSTEMS, TOUCH } from '../ui/Controls';
 import { Credits } from './Credits';
 import { Landing } from './Landing';
 import { srcOf, useModelReady, type StoryImage } from './images';
+import { HandsOnPrompt } from './HandsOnPrompt';
 import { Needles } from './Needles';
 import { shortSource } from './sources';
 import { STEPS } from './steps';
@@ -48,6 +49,7 @@ function SourceLine({ ids, onCredits }: { ids: SourceId[]; onCredits: () => void
 export function StoryLayer({
   at,
   go,
+  prompt,
   onLook,
   onSkip,
   isolated,
@@ -57,6 +59,8 @@ export function StoryLayer({
 }: {
   at: number;
   go: (n: number) => void;
+  /** Show how to turn and zoom the model: the hands-on step, once the camera has landed. */
+  prompt: boolean;
   /** Put the story away and hand over the explorer, as the step left it. */
   onLook: () => void;
   /** Straight to the explorer, from the title. */
@@ -153,6 +157,8 @@ export function StoryLayer({
       ))}
       {step.full && !step.still && <div className="sty-dim" />}
 
+      {prompt && <HandsOnPrompt />}
+
       {/* The first screen is its own design (Landing.tsx, under test); the card starts at the next step. */}
       {at === 0 && <Landing onBegin={() => go(1)} onSkip={onSkip} />}
       {at > 0 && (
@@ -176,7 +182,7 @@ export function StoryLayer({
         <div className="sty-body" key={step.id} onClick={peek ? () => setPeek(false) : undefined}>
           <p className="sty-act">
             {step.act}
-            {live && <span>{peek ? 'Tap to read on' : 'Live model · drag to look around'}</span>}
+            {live && <span>{peek ? 'Tap to read on' : TOUCH ? 'Live 3D · drag or pinch' : 'Live 3D · drag or scroll'}</span>}
           </p>
           {step.body}
           {step.control === 'systems' && (

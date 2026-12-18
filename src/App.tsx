@@ -16,8 +16,9 @@ import type { Pose } from './scene/TourCamera';
 import { TOUR, instrumentPose } from './scene/tour';
 import { COMPARE_VIEW, PLACES, PLANE_VIEWS, placeIn, standIn, viewFromSearch, viewIn } from './scene/views';
 import { INSTRUMENTS, InstrumentCard, OverviewCard } from './ui/Cards';
-import { BottomBar, Hint, TopBar } from './ui/Controls';
+import { BottomBar, TopBar } from './ui/Controls';
 import { isTagOnly, setStep, track } from './analytics';
+import { useLearned } from './gestures';
 import { StoryLayer } from './story/StoryLayer';
 import { markModelReady } from './story/images';
 import { STEPS } from './story/steps';
@@ -296,6 +297,13 @@ export default function App() {
     setInStory(true);
   }, []);
 
+  // The hands-on step: its prompts wait for the camera to land. Once both gestures are known, it's an ordinary step.
+  const learned = useLearned();
+  const handsOn = inStory && !!step.handsOn;
+  const [landed, setLanded] = useState(false);
+  const onArrive = useCallback(() => setLanded(true), []);
+  useEffect(() => setLanded(false), [handsOn]);
+
   // Which step of the visit is on screen, so the dashboard's Journey can show time spent on each and where
   // people leave: a story step, or exploring the model once the story is left.
   useEffect(() => {
@@ -321,6 +329,10 @@ export default function App() {
     const i = id ? INSTRUMENTS[id] : undefined;
     if (id) track('instrument', id, { label: i ? `${i.title} (${i.player})` : id });
   });
+  // The first time the model is turned and zoomed by hand, and where: how many visitors find out that they can.
+  const where = inStory ? step.id : 'explore';
+  useOnChange(learned.turn, (on) => on && track('gesture', 'turn', { label: 'Turned the model', where }));
+  useOnChange(learned.zoom, (on) => on && track('gesture', 'zoom', { label: 'Zoomed the model', where }));
   // Not what a step of the story set by itself.
   useOnChange(isolated, (id) => id && id !== step.isolated && track('isolate', id, { label: CHANNELS[id].label }));
   useOnChange(options.venue, (v) => !inStory && track('venue', v, { label: wall.venues[v].label }));
@@ -466,6 +478,8 @@ export default function App() {
           maxDistance={inStory ? 110 : undefined}
           onPickInstrument={pickInstrument}
           offset={offset}
+          sway={handsOn && !(learned.turn && learned.zoom)}
+          onArrive={onArrive}
         />
         <Post tier={tier} />
         <FpsProbe onSample={setFps} />
@@ -500,8 +514,8 @@ export default function App() {
             place={place}
             onPlace={goToPlace}
             onCompare={goToCompare}
+            hint={!cardOpen}
           />
-          <Hint />
           {overview && <OverviewCard onClose={closeCard} />}
           {selected && (
             <ArrayPanel blockId={selected} units={units} onClose={closeCard} onIsolate={setIsolated} isolated={isolated} />
@@ -514,6 +528,7 @@ export default function App() {
         <StoryLayer
           at={storyAt}
           go={goToStep}
+          prompt={handsOn && landed}
           onLook={leaveStory}
           onSkip={() => {
             leaveStory();

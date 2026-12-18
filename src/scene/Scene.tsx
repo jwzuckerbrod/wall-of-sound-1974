@@ -1,4 +1,5 @@
 import { OrbitControls } from '@react-three/drei';
+import { GestureWatch, Sway } from './HandsOn';
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
 import * as THREE from 'three';
@@ -117,6 +118,8 @@ export function Scene({
   onPickInstrument,
   offset,
   maxDistance,
+  sway,
+  onArrive,
 }: SceneOptions & {
   view: View;
   tier: Tier;
@@ -129,6 +132,10 @@ export function Scene({
   offset: { room: number; up: number };
   /** How far back the visitor can pull the camera, in meters. Default: the venue's. */
   maxDistance?: number;
+  /** Rock the camera gently until the model is touched (the story's hands-on step). */
+  sway: boolean;
+  /** With `sway`: the camera has landed. */
+  onArrive: () => void;
 }) {
   const q = tierSettings(tier);
   const shadows = q.shadowMapSize > 0;
@@ -197,6 +204,8 @@ export function Scene({
       {/* After OrbitControls, so `controls` is in the store when these run. */}
       {navMode === 'orbit' && <FitCamera view={view} />}
       {navMode === 'tour' && <TourCamera stop={pose} active />}
+      {sway && <Sway onArrive={onArrive} />}
+      <GestureWatch />
       <ViewOffset room={offset.room} up={offset.up} />
     </>
   );

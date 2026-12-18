@@ -43,6 +43,8 @@ export interface Step {
   explode?: number;
   /** The one thing this step lets the reader do, in the card. */
   control?: 'systems' | 'explode';
+  /** The hands-on step: the model sways, and prompts teach turning and zooming it (HandsOnPrompt.tsx). */
+  handsOn?: boolean;
   sources: SourceId[];
   body: ReactNode;
 }
@@ -117,6 +119,7 @@ export const STEPS: Step[] = [
     act: ACT1,
     sources: ['wiki', 'deadsources22', 'mcintosh'],
     pose: () => WIDE,
+    handsOn: true,
     body: (
       <>
         <p className="figure">Bear's answer: no mix at all.</p>

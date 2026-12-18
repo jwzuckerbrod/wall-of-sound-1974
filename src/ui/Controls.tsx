@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CHANNELS, wall, type ChannelId } from '../data/wall.config';
 import { TIER_LABEL, TIERS, type Tier } from '../quality';
 import type { SceneOptions } from '../scene/Scene';
 import type { CompareId } from '../scene/ScaleObjects';
 import { PLANE_POSITIONS, type PlaneAt } from '../geometry/scale';
 import { PLACES, PLANE_VIEWS } from '../scene/views';
+import { useLearned } from '../gestures';
 import { UNIT_LABEL, type UnitSystem } from './units';
 import './range.css';
 
@@ -70,6 +71,7 @@ export function BottomBar({
   place,
   onPlace,
   onCompare,
+  hint,
 }: {
   explode: number;
   setExplode: (v: number) => void;
@@ -82,11 +84,19 @@ export function BottomBar({
   onPlace: (id: string) => void;
   /** Stand where the comparison shows. */
   onCompare: (id: CompareId, at?: PlaneAt) => void;
+  /** Room for the hint: no card is open. */
+  hint: boolean;
 }) {
   const colour = options.colorMode === 'channel';
   // The 737 doesn't stand at the Bowl.
   const shown = options.compare === 'b737' && wall.venues[options.venue].outdoor ? null : options.compare;
   const [placesOpen, setPlacesOpen] = useState(false);
+  // Its time is up, or View has been used, by any route: the hint has nothing left to say.
+  const [hintOver, setHintOver] = useState(false);
+  const endHint = useCallback(() => setHintOver(true), []);
+  useEffect(() => {
+    if (placesOpen || place) endHint();
+  }, [placesOpen, place, endHint]);
   const here = PLACES.find((p) => p.id === place);
   // The chosen place stays in sight in the row, however it was chosen (a tap, a number key, an arrow).
   const row = useRef<HTMLUListElement>(null);
@@ -95,6 +105,7 @@ export function BottomBar({
   }, [place, placesOpen]);
   return (
     <div className="bottom">
+      {hint && !hintOver && <Hint onOver={endHint} />}
       {here && (
         <p className="compare-note place-note" aria-live="polite">
           <strong>{here.label}.</strong> {here.caption}
@@ -330,20 +341,26 @@ export function TopBar({
   );
 }
 
-/** One quiet line on first arrival: how to move. Gone at the first touch of the scene. */
-export function Hint() {
-  const [show, setShow] = useState(true);
+/** How long the pointer to View stays once the model has been moved. */
+const VIEW_HINT_MS = 12000;
+
+/**
+ * How to move the model, until someone does; then where View takes them, for a while or until it's opened.
+ * It stands in the bottom column, above whatever notes are there, and only when no card is open.
+ */
+function Hint({ onOver }: { onOver: () => void }) {
+  const { turn, zoom } = useLearned();
+  const moved = turn || zoom;
   useEffect(() => {
-    const off = () => setShow(false);
-    const t = setTimeout(off, 9000);
-    window.addEventListener('pointerdown', off, { once: true });
-    window.addEventListener('wheel', off, { once: true });
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener('pointerdown', off);
-      window.removeEventListener('wheel', off);
-    };
-  }, []);
-  if (!show) return null;
-  return <p className="hint-float">{TOUCH ? 'Drag to turn · pinch to zoom · tap a dot' : 'Drag to turn · scroll to zoom · click a dot or any speaker'}</p>;
+    if (!moved) return;
+    const t = setTimeout(onOver, VIEW_HINT_MS);
+    return () => clearTimeout(t);
+  }, [moved, onOver]);
+  if (moved)
+    return (
+      <p className="hint-float" key="view">
+        {TOUCH ? 'Tap' : 'Click'} <strong>View</strong> to stand on the stage
+      </p>
+    );
+  return <p className="hint-float">{TOUCH ? 'Drag to turn · pinch to zoom · tap a speaker' : 'Drag to turn · scroll to zoom · click a speaker'}</p>;
 }

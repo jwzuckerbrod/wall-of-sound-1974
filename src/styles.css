@@ -656,20 +656,20 @@ button, .pill { font: inherit; color: inherit; }
 }
 .legend button[aria-pressed='true'] { border-color: rgba(233, 184, 90, 0.6); background: rgba(233, 184, 90, 0.16); }
 
+/* The column spans the screen on a phone: its gaps, and the hint, let a drag through to the model. */
+.bottom { pointer-events: none; }
+.bottom > :not(.hint-float) { pointer-events: auto; }
 .hint-float {
-  position: fixed;
-  left: 50%;
-  bottom: 84px;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 6px 12px;
+  margin: 0 auto;
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.35);
-  color: var(--dim);
-  font-size: 12.5px;
-  white-space: nowrap;
+  background: rgba(10, 12, 15, 0.82);
+  font-size: 13.5px;
+  text-align: center;
   pointer-events: none;
-  animation: hint-in var(--dur-slow) var(--ease-out) 1s both;
+  animation: hint-in var(--dur-standard) var(--ease-out) both;
 }
 @keyframes hint-in { from { opacity: 0; } to { opacity: 1; } }
 
@@ -711,7 +711,6 @@ button, .pill { font: inherit; color: inherit; }
   .bar .pill { padding: 0 10px; font-size: 12.5px; }
   .legend { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: 100%; padding-bottom: 2px; }
   .legend button { flex: 0 0 auto; }
-  .hint-float { bottom: 70px; font-size: 12px; }
 }
 /* The View menu opens over the legend, not under it. */
 .bar { position: relative; z-index: 2; }

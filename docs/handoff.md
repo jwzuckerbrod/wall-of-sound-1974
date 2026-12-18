@@ -31,6 +31,19 @@
   away leaves the explorer. This reverses November 4's "separate products".
   `story.html` only redirects.
 
+## Built December 18, 2026: teaching people to move the model
+
+- **Why:** people shown the site, or texted a link, didn't realize the model can be turned. It first appears
+  on step 4 (`bear`), which about half of visitors reach (49% of 42 page loads).
+- **The hands-on step** (`handsOn` in `src/story/steps.tsx`, on `bear`): the camera sways, and prompts teach
+  turning, then zooming; each clears once done and Next always works. `src/scene/HandsOn.tsx` (sway, spotting
+  gestures), `src/story/HandsOnPrompt.tsx` (words and fingertips), `src/gestures.ts` (what's been learned).
+- **The explorer's hint** stays until the model is moved, then points to View for 12 seconds.
+- **Measured by** the `gesture` event (`turn`, `zoom`, with `where`), once each per page load.
+- **To text someone the model itself:** `https://jzuckerbrod.com/wall-of-sound/?ref=text#explore`.
+- **Waiting:** a real "Explore it in 3D" button on the first screen, which would touch the A/B test.
+- Not yet tried on a real phone.
+
 ## Other open items
 
 - **Story:** built as steps over the model (§27). Not yet tried on a real
