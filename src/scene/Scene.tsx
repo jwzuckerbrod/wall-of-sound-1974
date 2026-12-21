@@ -1,7 +1,7 @@
 import { OrbitControls } from '@react-three/drei';
 import { GestureWatch, Sway } from './HandsOn';
 import { useThree } from '@react-three/fiber';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { wall } from '../data/wall.config';
 import { tierSettings, type Tier } from '../quality';
@@ -19,7 +19,7 @@ import { Cabling, LightBars, Scaffold, ScaffoldFloors, ScaleFigures, Stage, TieD
 import { TourCamera } from './TourCamera';
 import { ViewOffset } from './ViewOffset';
 import type { Pose } from './TourCamera';
-import type { View } from './views';
+import { eyeFloorIn, type View } from './views';
 
 /** Orbit around it, or be taken round it. */
 export type NavMode = 'orbit' | 'tour';
@@ -89,10 +89,10 @@ function RendererSettings({ tier }: { tier: Tier }) {
     // PCFSoftShadowMap was removed in three r180+. PCF is the soft option now.
     gl.shadowMap.type = THREE.PCFShadowMap;
     gl.shadowMap.needsUpdate = true;
-    // Tone mapping is done in the post chain at higher tiers; at low there is
-    // no post chain, so the renderer has to do it.
-    // Always the renderer's job, at every tier, so quality and exposure stay
-    // independent. See the note in Post.tsx.
+    // AgX at every tier, with one exposure. At low there is no post chain, so
+    // the renderer applies it. At medium and high the composer switches the
+    // renderer's tone mapping off and Post.tsx applies the same curve as an
+    // effect, reading this exposure. See the note in Post.tsx.
     gl.toneMapping = THREE.AgXToneMapping;
     gl.toneMappingExposure = 1.05;
   }, [gl, q.shadowMapSize, q.bloom]);
@@ -140,6 +140,7 @@ export function Scene({
   const q = tierSettings(tier);
   const shadows = q.shadowMapSize > 0;
   const outdoor = wall.venues[venue].outdoor;
+  const eyeFloor = useMemo(() => eyeFloorIn(venue), [venue]);
   // The 737's views stand far back: the hall's fog would dim the Wall.
   const plane = compare === 'b737' && !outdoor;
 
@@ -202,7 +203,7 @@ export function Scene({
         dampingFactor={0.06}
       />
       {/* After OrbitControls, so `controls` is in the store when these run. */}
-      {navMode === 'orbit' && <FitCamera view={view} />}
+      {navMode === 'orbit' && <FitCamera view={view} eyeFloor={eyeFloor} />}
       {navMode === 'tour' && <TourCamera stop={pose} active />}
       {sway && <Sway onArrive={onArrive} />}
       <GestureWatch />

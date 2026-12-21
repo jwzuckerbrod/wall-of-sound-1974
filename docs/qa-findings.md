@@ -1186,3 +1186,59 @@ on a phone is the open question before it is.
 
 **Not tried.** A refined run ($5); closer or sharper input frames; the splat in the explorer with
 the Wall in front of it; a real phone.
+
+## 30. Tone mapping was off at the high and medium tiers (December 21, 2026)
+
+**Found** while testing a lighting checklist against the Bowl's daylight view. `Post.tsx` said tone mapping stayed on
+the renderer at every tier. It did not: `@react-three/postprocessing` sets the renderer to `NoToneMapping` while its
+composer is mounted, so the high and medium tiers showed no tone mapping at all. Measured in the running app at
+`?tier=high`: `gl.toneMapping` read 0 and changing `toneMappingExposure` from 1.05 to 3 left the frame's mean unchanged;
+at `?tier=low` it read AgX and the mean moved. So whites clipped at high and medium (1.7% of the stage area in the hero
+view), and low looked different from the other two.
+
+**Fixed** by adding the `ToneMapping` effect (AgX) to the post chain after bloom. It reads the renderer's
+`toneMappingExposure`, so one exposure serves every tier.
+
+**Checked** in the hero view through the real post chain, mean luminance of the frame, high / medium / low:
+Hollywood Bowl 0.456 / 0.453 / 0.509, indoors 0.076 / 0.075 / 0.078, nothing clipped. Low differs at the Bowl because
+it has no vignette and no hills splat.
+
+**What changed for visitors:** high and medium now look like low always did: grayer and less saturated, with the white
+pipes no longer blown out. Indoors is about a fifth darker than before at high and medium.
+
+**Not done:**
+- The Bowl's sky fill is several times too strong for its sun (a clear sky at 30° gives fill of about 14% of the
+  direct light), which is why the scaffold barely shadows the shell. Tested on a copy, not applied.
+- `window.__shot` renders the scene directly, bypassing the post chain. At high and medium it has been saving a frame
+  with no tone mapping, bloom or vignette, not what visitors see.
+
+**Checked later the same day**, through the real post chain, no console errors:
+- All 19 story steps on desktop: nothing clipped, frame mean 0.35 to 0.48 (`.shots/tm2-story-desktop-sheet.png`).
+- Five story steps (title, whole, garcia, mics, seats) at 375 x 812 in the preview: nothing clipped
+  (`.shots/tm2-phone-sheet.png`). The canvas there was 750 px wide with the vignette on, so the story was not on the
+  low tier a real phone should pick. Not explained.
+- The explorer at 375 x 812 (`?view=front`) still opens on the blurred bands noted in §29, the same at low and high,
+  so the tone mapping change did not cause it and did not fix it.
+
+**Still not checked:** a real phone, touch, the indoor venue at phone size, frame rate.
+
+## 31. A phone opened the explorer under the Bowl's seats (December 21, 2026)
+
+**The fault** noted at the end of §29: at 375 x 812 the explorer opened on blurred bands of beige and gray.
+
+**Cause.** `viewIn()` lifts a crowd view to a seated eye in the row it is declared in. `FitCamera` then pulls the
+camera back along its line of sight until the Wall fits the window. In a portrait window that is about 30 m further
+back (from z = 38 to z = 67 for the front view), nearly level, while the seats keep rising. The eye ended up at
+y = 10.1 m, under the benches. Indoors the floor is flat, so the same view was fine.
+
+**Fixed** in `FitCamera`: it takes an `eyeFloor`, the lowest the eye may sit at a spot (`eyeFloorIn()` in `views.ts`:
+at the Bowl, a seated eye in the row at that radial distance; none indoors). When the fitted eye is below it, the eye
+is lifted to the floor and the fit repeated. The first try measured the row straight back, which fixed the front view
+and left the off-center hero view under the benches; the rows are arcs, so the distance is radial.
+
+**Checked** at 375 x 812, low tier, through the real frame (`.shots/phone-explorer-fixed.png`): front (the default),
+hero, oblique and ground views all show the Wall; the eye for the front view is now at y = 11.75. At 812 x 375 and on
+desktop the camera position is unchanged (-13.47, 9.27, 30.65). Indoors unchanged. `npm run check`, `npm run verify`.
+
+**Not checked:** a real phone, touch, the story's steps at phone size after this change (they use the tour camera,
+not `FitCamera`). In portrait the Wall sits in the top third with benches below it: as before, not changed here.

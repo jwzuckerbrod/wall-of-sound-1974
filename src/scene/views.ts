@@ -1,5 +1,5 @@
 import { wall } from '../data/wall.config';
-import { bowlFrame, seatEye } from '../geometry/bowl';
+import { bowlFrame, seatEye, terrainHeight } from '../geometry/bowl';
 import type { PlaneAt } from '../geometry/scale';
 import { TOUR } from './tour';
 /**
@@ -112,6 +112,23 @@ export function viewIn(id: ViewId, venue: 'arena' | 'hollywoodBowl'): View {
 }
 
 const V_FIRST_ROW = wall.venues.hollywoodBowl.seating.firstRow;
+/** A seated eye above the ground, as seatEye() uses. */
+const SEATED_EYE = 1.15;
+
+/**
+ * The lowest an eye may sit at a spot on the ground, for FitCamera: at the
+ * Hollywood Bowl, a seated eye in the row at that distance. No floor indoors.
+ */
+export function eyeFloorIn(venue: 'arena' | 'hollywoodBowl'): ((x: number, z: number) => number) | undefined {
+  if (venue !== 'hollywoodBowl') return undefined;
+  const f = bowlFrame();
+  return (x, z) => {
+    // The rows are arcs round the stage front, so the distance is radial: off the
+    // center line a straight-back distance put the eye under the benches again.
+    const back = Math.hypot(x, z - f.front);
+    return back < V_FIRST_ROW ? -Infinity : Math.max(seatEye(x, back, f)[1], terrainHeight(x, z, f) + SEATED_EYE);
+  };
+}
 
 const PIANO = TOUR.find((s) => s.id === 'piano')!;
 

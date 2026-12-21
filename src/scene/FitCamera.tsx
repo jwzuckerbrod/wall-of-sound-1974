@@ -8,8 +8,22 @@ import type { View } from './views';
  * Pulls the camera back along its own view direction until the whole rig fits
  * the viewport, in both axes, with a margin. Re-runs on resize, so a phone in
  * portrait sees the same thing a laptop does, just further away.
+ *
+ * `eyeFloor` is the lowest the eye may sit at a spot on the ground. At the
+ * Hollywood Bowl the seats rise behind the declared position, and a narrow
+ * window pulls the camera back some 30 m further: without the floor it ended
+ * up under the benches, and a phone opened on blurred bands of concrete
+ * (qa-findings §31). The eye is lifted to the row it lands in and fitted again.
  */
-export function FitCamera({ view, margin = 1.04 }: { view: View; margin?: number }) {
+export function FitCamera({
+  view,
+  margin = 1.04,
+  eyeFloor,
+}: {
+  view: View;
+  margin?: number;
+  eyeFloor?: (x: number, z: number) => number;
+}) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
   const controls = useThree((s) => s.controls) as { target: THREE.Vector3; update: () => void } | null;
@@ -42,21 +56,35 @@ export function FitCamera({ view, margin = 1.04 }: { view: View; margin?: number
     // target, on axes (right, up, back toward the camera), it is in frame when
     // |p.right| <= tan(hFov / 2) * (dist - p.back), and likewise for up.
     const dir = new THREE.Vector3(...view.position).sub(target).normalize();
-    const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize();
-    const up = new THREE.Vector3().crossVectors(dir, right);
+    const right = new THREE.Vector3();
+    const up = new THREE.Vector3();
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / margin;
     const tanH = tanV * camera.aspect;
     const p = new THREE.Vector3();
-    let dist = 0;
-    for (const x of [-halfW, halfW])
-      for (const y of [0, top])
-        for (const z of [L.deck.minZ, L.deck.maxZ]) {
-          p.set(x, y, z).sub(target);
-          const back = p.dot(dir);
-          dist = Math.max(dist, back + Math.abs(p.dot(right)) / tanH, back + Math.abs(p.dot(up)) / tanV);
-        }
+    const eye = new THREE.Vector3();
+    const place = () => {
+      right.crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize();
+      up.crossVectors(dir, right);
+      let dist = 0;
+      for (const x of [-halfW, halfW])
+        for (const y of [0, top])
+          for (const z of [L.deck.minZ, L.deck.maxZ]) {
+            p.set(x, y, z).sub(target);
+            const back = p.dot(dir);
+            dist = Math.max(dist, back + Math.abs(p.dot(right)) / tanH, back + Math.abs(p.dot(up)) / tanV);
+          }
+      eye.copy(target).addScaledVector(dir, dist);
+    };
+    place();
+    // Lifting the eye tilts the view, which changes the fit, so repeat: it settles in two or three passes.
+    for (let i = 0; eyeFloor && i < 6; i++) {
+      const floor = eyeFloor(eye.x, eye.z);
+      if (eye.y >= floor - 0.01) break;
+      dir.set(eye.x, floor, eye.z).sub(target).normalize();
+      place();
+    }
 
-    camera.position.copy(target).addScaledVector(dir, dist);
+    camera.position.copy(eye);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
 
@@ -64,7 +92,7 @@ export function FitCamera({ view, margin = 1.04 }: { view: View; margin?: number
       controls.target.copy(target);
       controls.update();
     }
-  }, [camera, controls, size.width, size.height, view, margin]);
+  }, [camera, controls, size.width, size.height, view, margin, eyeFloor]);
 
   return null;
 }

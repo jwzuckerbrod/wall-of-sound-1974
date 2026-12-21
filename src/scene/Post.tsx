@@ -1,5 +1,5 @@
-import { Bloom, EffectComposer, SMAA, SSAO, Vignette } from '@react-three/postprocessing';
-import { BlendFunction } from 'postprocessing';
+import { Bloom, EffectComposer, SMAA, SSAO, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { BlendFunction, ToneMappingMode } from 'postprocessing';
 import { tierSettings, type Tier } from '../quality';
 
 /**
@@ -13,11 +13,14 @@ import { tierSettings, type Tier } from '../quality';
  * effects disabled, because the composer's own render targets are most of the
  * cost on a phone.
  *
- * Tone mapping deliberately stays on the RENDERER rather than living here as a
- * ToneMapping effect. With it in the chain, switching quality also switched
- * exposure — the high tier came out visibly brighter than the low tier, and
- * `toneMappingExposure` silently did nothing because the renderer was set to
- * NoToneMapping. A quality control should change quality, not brightness.
+ * Tone mapping lives HERE whenever this chain runs, as the ToneMapping effect
+ * after bloom. The composer switches the renderer's own tone mapping off while
+ * it is mounted, so without the effect the high and medium tiers showed no tone
+ * mapping at all: whites clipped, `toneMappingExposure` did nothing, and the
+ * low tier (no composer, renderer AgX) looked different from the other two
+ * (qa-findings §30). The effect reads the renderer's `toneMappingExposure`, set
+ * in Scene.tsx, so every tier shares one curve and one exposure. A quality
+ * control should change quality, not brightness.
  */
 export function Post({ tier }: { tier: Tier }) {
   const q = tierSettings(tier);
@@ -58,6 +61,7 @@ export function Post({ tier }: { tier: Tier }) {
       ) : (
         <></>
       )}
+      <ToneMapping mode={ToneMappingMode.AGX} />
       <Vignette offset={0.32} darkness={0.55} eskil={false} />
       {tier === 'high' ? <SMAA /> : <></>}
     </EffectComposer>
